@@ -1,0 +1,35 @@
+# syntax=docker/dockerfile:1
+#
+# Builds the PulseGW Admin UI. Default clones keremzytn/PulseGW-Admin.
+# Override with a local context via docker-compose.local.yml.
+
+ARG NODE_VERSION=22
+ARG ADMIN_GIT_URL=https://github.com/keremzytn/PulseGW-Admin.git
+ARG ADMIN_GIT_REF=main
+ARG VITE_ADMIN_BASE_URL=http://127.0.0.1:9180
+
+FROM node:${NODE_VERSION}-bookworm AS builder
+
+ARG ADMIN_GIT_URL
+ARG ADMIN_GIT_REF
+ARG VITE_ADMIN_BASE_URL
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+RUN git clone --depth 1 --branch "${ADMIN_GIT_REF}" "${ADMIN_GIT_URL}" .
+
+ENV VITE_ADMIN_BASE_URL=${VITE_ADMIN_BASE_URL}
+RUN npm ci && npm run build
+
+FROM nginx:1.27-alpine AS runtime
+
+COPY --from=builder /src/dist /usr/share/nginx/html
+COPY conf/admin-nginx.conf /etc/nginx/conf.d/default.conf
+
+EXPOSE 80
+
+HEALTHCHECK --interval=10s --timeout=3s --retries=3 \
+  CMD wget -qO- http://127.0.0.1/ >/dev/null || exit 1

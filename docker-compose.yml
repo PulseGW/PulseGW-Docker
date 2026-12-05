@@ -1,0 +1,48 @@
+# Full stack from published Git sources (PulseGW + PulseGW-Admin).
+# Usage:
+#   docker compose up --build
+#
+# Ports:
+#   8080  proxy
+#   9180  admin API
+#   8081  admin UI
+
+name: pulsegw
+
+services:
+  httpbin:
+    image: kennethreitz/httpbin:latest
+    restart: unless-stopped
+
+  pulsegw:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PULSEGW_GIT_REF: ${PULSEGW_GIT_REF:-main}
+    image: pulsegw:local
+    depends_on:
+      - httpbin
+    ports:
+      - "8080:8080"
+      - "9180:9180"
+    volumes:
+      - ./conf/gateway.yaml:/etc/pulsegw/gateway.yaml:ro
+    environment:
+      RUST_LOG: ${RUST_LOG:-info}
+      PULSEGW_ADMIN_TOKEN: ${PULSEGW_ADMIN_TOKEN:-pulsegw-dev-token}
+    restart: unless-stopped
+
+  admin:
+    build:
+      context: .
+      dockerfile: Dockerfile.admin
+      args:
+        ADMIN_GIT_REF: ${ADMIN_GIT_REF:-main}
+        VITE_ADMIN_BASE_URL: ${VITE_ADMIN_BASE_URL:-http://127.0.0.1:9180}
+    image: pulsegw-admin:local
+    depends_on:
+      - pulsegw
+    ports:
+      - "8081:80"
+    restart: unless-stopped

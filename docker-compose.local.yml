@@ -1,0 +1,45 @@
+# Build gateway + admin from sibling checkouts in this workspace:
+#   ../PulseGW
+#   ../PulseGW-Admin
+#
+# Usage (from this directory):
+#   docker compose -f docker-compose.local.yml up --build
+
+name: pulsegw-local
+
+services:
+  httpbin:
+    image: kennethreitz/httpbin:latest
+    restart: unless-stopped
+
+  pulsegw:
+    build:
+      context: ../PulseGW
+      dockerfile: ../PulseGW-Docker/Dockerfile.local
+    image: pulsegw:dev
+    depends_on:
+      - httpbin
+    ports:
+      - "8080:8080"
+      - "9180:9180"
+    volumes:
+      - ./conf/gateway.yaml:/etc/pulsegw/gateway.yaml:ro
+    environment:
+      RUST_LOG: ${RUST_LOG:-info}
+      PULSEGW_ADMIN_TOKEN: ${PULSEGW_ADMIN_TOKEN:-pulsegw-dev-token}
+    restart: unless-stopped
+
+  admin:
+    build:
+      context: ../PulseGW-Admin
+      dockerfile: ../PulseGW-Docker/Dockerfile.admin.local
+      additional_contexts:
+        docker: .
+      args:
+        VITE_ADMIN_BASE_URL: ${VITE_ADMIN_BASE_URL:-http://127.0.0.1:9180}
+    image: pulsegw-admin:dev
+    depends_on:
+      - pulsegw
+    ports:
+      - "8081:80"
+    restart: unless-stopped
