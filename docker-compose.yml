@@ -34,6 +34,8 @@ services:
     environment:
       RUST_LOG: ${RUST_LOG:-info}
       PULSEGW_ADMIN_TOKEN: ${PULSEGW_ADMIN_TOKEN:-pulsegw-dev-token}
+      # Optional: OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     restart: unless-stopped
 
   admin:

@@ -30,6 +30,7 @@ services:
     environment:
       RUST_LOG: ${RUST_LOG:-info}
       PULSEGW_ADMIN_TOKEN: ${PULSEGW_ADMIN_TOKEN:-pulsegw-dev-token}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     restart: unless-stopped
 
   admin:
