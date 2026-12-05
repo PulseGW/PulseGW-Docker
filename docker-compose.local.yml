@@ -9,7 +9,9 @@ name: pulsegw-local
 
 services:
   httpbin:
-    image: kennethreitz/httpbin:latest
+    # multi-arch (arm64/amd64); kennethreitz/httpbin is amd64-only
+    image: mccutchen/go-httpbin:2.18.1
+    command: ["/bin/go-httpbin", "-port", "80"]
     restart: unless-stopped
 
   pulsegw:
@@ -23,7 +25,8 @@ services:
       - "8080:8080"
       - "9180:9180"
     volumes:
-      - ./conf/gateway.yaml:/etc/pulsegw/gateway.yaml:ro
+      # rw so Admin CRUD can persist YAML write-back
+      - ./conf/gateway.yaml:/etc/pulsegw/gateway.yaml
     environment:
       RUST_LOG: ${RUST_LOG:-info}
       PULSEGW_ADMIN_TOKEN: ${PULSEGW_ADMIN_TOKEN:-pulsegw-dev-token}
