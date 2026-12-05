@@ -14,6 +14,10 @@ services:
     command: ["/bin/go-httpbin", "-port", "80"]
     restart: unless-stopped
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
   pulsegw:
     build:
       context: ../PulseGW
@@ -21,6 +25,7 @@ services:
     image: pulsegw:dev
     depends_on:
       - httpbin
+      - redis
     ports:
       - "8080:8080"
       - "9180:9180"
@@ -30,6 +35,7 @@ services:
     environment:
       RUST_LOG: ${RUST_LOG:-info}
       PULSEGW_ADMIN_TOKEN: ${PULSEGW_ADMIN_TOKEN:-pulsegw-dev-token}
+      PULSEGW_REDIS_URL: ${PULSEGW_REDIS_URL:-redis://redis:6379}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     restart: unless-stopped
 
