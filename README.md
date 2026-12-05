@@ -42,6 +42,13 @@ make up-local
 | `Dockerfile.admin` | Admin UI from Git |
 | `Dockerfile.admin.local` | Admin UI from local `../PulseGW-Admin` |
 
+Published images (on `v*` tags):
+
+- `ghcr.io/keremzytn/pulsegw`
+- `ghcr.io/keremzytn/pulsegw-admin`
+
+`PulseGW-Admin` is private, so the publish workflow needs a repository secret `GH_PAT` (classic PAT with `repo` scope) to check out the Admin source. Without it only the public gateway image can be built.
+
 ## Config
 
 Default gateway config: [`conf/gateway.yaml`](conf/gateway.yaml).

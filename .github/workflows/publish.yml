@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Image tag (default github.sha)
+        description: Extra image tag
         required: false
 
 permissions:
@@ -20,22 +20,36 @@ jobs:
   build-push:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         include:
           - name: pulsegw
-            file: Dockerfile
-            context: .
+            source_repo: keremzytn/PulseGW
           - name: pulsegw-admin
-            file: Dockerfile.admin
-            context: .
+            source_repo: keremzytn/PulseGW-Admin
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout packaging repo
+        uses: actions/checkout@v4
+        with:
+          path: docker
+
+      # PulseGW-Admin is private: set repository secret GH_PAT (classic PAT with repo scope).
+      # Public PulseGW works with the default GITHUB_TOKEN.
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.source_repo }}
+          token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          path: src
+
       - uses: docker/login-action@v3
         with:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
       - uses: docker/setup-buildx-action@v3
+
       - name: Image metadata
         id: meta
         uses: docker/metadata-action@v5
@@ -45,11 +59,29 @@ jobs:
             type=semver,pattern={{version}}
             type=sha,prefix=
             type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
-      - uses: docker/build-push-action@v6
+
+      - name: Build and push gateway
+        if: matrix.name == 'pulsegw'
+        uses: docker/build-push-action@v6
         with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
+          context: src
+          file: docker/Dockerfile.local
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           platforms: linux/amd64
+
+      - name: Build and push admin
+        if: matrix.name == 'pulsegw-admin'
+        uses: docker/build-push-action@v6
+        with:
+          context: src
+          file: docker/Dockerfile.admin.local
+          build-contexts: |
+            docker=docker
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          platforms: linux/amd64
+          build-args: |
+            VITE_ADMIN_BASE_URL=
