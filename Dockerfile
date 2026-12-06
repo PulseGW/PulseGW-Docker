@@ -10,7 +10,8 @@ ARG DEBIAN_VERSION=bookworm
 FROM rust:${RUST_VERSION}-${DEBIAN_VERSION} AS builder
 
 ARG PULSEGW_GIT_URL=https://github.com/keremzytn/PulseGW.git
-ARG PULSEGW_GIT_REF=main
+# Pin to a release tag/SHA in production — do not use a mutable branch.
+ARG PULSEGW_GIT_REF=v0.1.0
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git ca-certificates pkg-config \
@@ -40,9 +41,9 @@ EXPOSE 8080 9180
 
 ENV RUST_LOG=info
 
+# /admin/health is intentionally unauthenticated (probe surface).
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
-  CMD curl -fsS -H "Authorization: Bearer ${PULSEGW_ADMIN_TOKEN:-pulsegw-dev-token}" \
-      http://127.0.0.1:9180/admin/health || exit 1
+  CMD curl -fsS http://127.0.0.1:9180/admin/health || exit 1
 
 ENTRYPOINT ["/usr/local/bin/pulsegw"]
 CMD ["--config", "/etc/pulsegw/gateway.yaml"]

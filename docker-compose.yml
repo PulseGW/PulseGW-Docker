@@ -18,6 +18,14 @@ services:
 
   redis:
     image: redis:7-alpine
+    command:
+      [
+        "redis-server",
+        "--requirepass",
+        "${REDIS_PASSWORD:?Set REDIS_PASSWORD (see .env.example)}",
+        "--appendonly",
+        "no",
+      ]
     restart: unless-stopped
 
   pulsegw:
@@ -25,21 +33,23 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        PULSEGW_GIT_REF: ${PULSEGW_GIT_REF:-main}
+        PULSEGW_GIT_REF: ${PULSEGW_GIT_REF:-v0.1.0}
     image: pulsegw:local
     depends_on:
       - httpbin
       - redis
     ports:
       - "8080:8080"
-      - "9180:9180"
+      # Admin API only on loopback of the host (UI still reaches it via Docker network).
+      - "127.0.0.1:9180:9180"
     volumes:
       # rw so Admin CRUD can persist YAML write-back
       - ./conf/gateway.yaml:/etc/pulsegw/gateway.yaml
     environment:
       RUST_LOG: ${RUST_LOG:-info}
-      PULSEGW_ADMIN_TOKEN: ${PULSEGW_ADMIN_TOKEN:-pulsegw-dev-token}
-      PULSEGW_REDIS_URL: ${PULSEGW_REDIS_URL:-redis://redis:6379}
+      PULSEGW_ADMIN_TOKEN: ${PULSEGW_ADMIN_TOKEN:?Set PULSEGW_ADMIN_TOKEN (see .env.example)}
+      PULSEGW_DEMO_API_KEY: ${PULSEGW_DEMO_API_KEY:-}
+      PULSEGW_REDIS_URL: ${PULSEGW_REDIS_URL:-redis://:${REDIS_PASSWORD}@redis:6379}
       # Optional: OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4317
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     restart: unless-stopped
@@ -49,11 +59,11 @@ services:
       context: .
       dockerfile: Dockerfile.admin
       args:
-        ADMIN_GIT_REF: ${ADMIN_GIT_REF:-main}
+        ADMIN_GIT_REF: ${ADMIN_GIT_REF:-v0.1.0}
         VITE_ADMIN_BASE_URL: ${VITE_ADMIN_BASE_URL:-http://127.0.0.1:9180}
     image: pulsegw-admin:local
     depends_on:
       - pulsegw
     ports:
-      - "8081:80"
+      - "8081:8080"
     restart: unless-stopped

@@ -1,12 +1,14 @@
 # Docker / Compose default config.
 # Admin binds on 0.0.0.0 so published ports and the Admin UI can reach it.
 # Paths are forwarded as-is (no strip-prefix yet), so routes mirror httpbin.
+#
+# Secrets: set via environment (see .env.example). Never commit real tokens.
 listeners:
   - address: "0.0.0.0:8080"
 
 admin:
   address: "0.0.0.0:9180"
-  token: "pulsegw-dev-token"
+  token: "env:PULSEGW_ADMIN_TOKEN"
 
 upstreams:
   - id: httpbin
@@ -78,7 +80,7 @@ routes:
         config: {}
 
   - id: secure-headers
-    # Requires X-API-Key; forwards to httpbin /headers.
+    # Requires X-API-Key from PULSEGW_DEMO_API_KEY.
     uri: /headers
     methods: [GET]
     upstream_id: httpbin
@@ -92,5 +94,4 @@ routes:
         config:
           header: X-API-Key
           keys:
-            - "demo-key-1"
-            - "demo-key-2"
+            - "env:PULSEGW_DEMO_API_KEY"

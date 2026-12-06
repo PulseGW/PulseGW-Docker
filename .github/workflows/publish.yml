@@ -9,9 +9,9 @@ on:
         description: Extra image tag (e.g. 0.1.0)
         required: false
       source_ref:
-        description: Git ref for PulseGW / PulseGW-Admin (tag or branch)
-        required: false
-        default: main
+        description: Git ref for PulseGW / PulseGW-Admin (prefer tag or commit SHA)
+        required: true
+        default: v0.1.0
 
 permissions:
   contents: read
@@ -49,7 +49,8 @@ jobs:
           elif [ -n "$INPUT_REF" ]; then
             echo "ref=$INPUT_REF" >> "$GITHUB_OUTPUT"
           else
-            echo "ref=main" >> "$GITHUB_OUTPUT"
+            echo "source_ref is required for workflow_dispatch (pin a tag or SHA, not main)" >&2
+            exit 1
           fi
           echo "Building sources at ref=$(grep '^ref=' "$GITHUB_OUTPUT" | cut -d= -f2-)"
 

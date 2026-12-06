@@ -6,6 +6,10 @@ Docker images and Compose stacks for [PulseGW](https://github.com/keremzytn/Puls
 
 ```bash
 cp .env.example .env
+# Required — no insecure default token
+echo "PULSEGW_ADMIN_TOKEN=$(openssl rand -hex 32)" >> .env
+echo "REDIS_PASSWORD=$(openssl rand -hex 16)" >> .env
+echo "PULSEGW_DEMO_API_KEY=$(openssl rand -hex 16)" >> .env
 docker compose up --build
 ```
 
@@ -16,12 +20,13 @@ docker compose up --build
 | `8081` | Admin UI |
 
 ```bash
-curl -H "Authorization: Bearer pulsegw-dev-token" http://127.0.0.1:9180/admin/health
+source .env
+curl -H "Authorization: Bearer $PULSEGW_ADMIN_TOKEN" http://127.0.0.1:9180/admin/health
 curl http://127.0.0.1:8080/get
-curl -H "X-API-Key: demo-key-1" http://127.0.0.1:8080/headers
+curl -H "X-API-Key: $PULSEGW_DEMO_API_KEY" http://127.0.0.1:8080/headers
 ```
 
-Admin UI: http://127.0.0.1:8081 (token `pulsegw-dev-token`).
+Admin UI: http://127.0.0.1:8081 — paste `$PULSEGW_ADMIN_TOKEN`.
 
 ## Local workspace build
 
