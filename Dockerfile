@@ -32,7 +32,11 @@ RUN apt-get update \
     && useradd --system --create-home --uid 10001 --shell /usr/sbin/nologin pulsegw
 
 COPY --from=builder /src/target/release/pulsegw /usr/local/bin/pulsegw
+COPY conf/gateway.yaml /usr/share/pulsegw/gateway.yaml.seed
 COPY conf/gateway.yaml /etc/pulsegw/gateway.yaml
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod 755 /usr/local/bin/docker-entrypoint.sh \
+    && chown -R pulsegw:pulsegw /etc/pulsegw /usr/share/pulsegw
 
 USER pulsegw
 WORKDIR /home/pulsegw
@@ -40,10 +44,12 @@ WORKDIR /home/pulsegw
 EXPOSE 8080 9180
 
 ENV RUST_LOG=info
+ENV PULSEGW_CONFIG=/etc/pulsegw/gateway.yaml
+ENV PULSEGW_CONFIG_SEED=/usr/share/pulsegw/gateway.yaml.seed
 
 # /admin/health is intentionally unauthenticated (probe surface).
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=3 \
   CMD curl -fsS http://127.0.0.1:9180/admin/health || exit 1
 
-ENTRYPOINT ["/usr/local/bin/pulsegw"]
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["--config", "/etc/pulsegw/gateway.yaml"]

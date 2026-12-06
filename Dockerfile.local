@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 #
-# Build with the PulseGW source tree as context:
-#   docker build -f Dockerfile.local -t pulsegw:local ../PulseGW
+# Build with the PulseGW source tree as context and docker/ as additional context:
+#   docker build -f Dockerfile.local --build-context docker=. -t pulsegw:local ../PulseGW
 # Or from compose (see docker-compose.local.yml).
 
 ARG RUST_VERSION=1.100
@@ -24,6 +24,11 @@ RUN apt-get update \
     && useradd --system --create-home --uid 10001 --shell /usr/sbin/nologin pulsegw
 
 COPY --from=builder /src/target/release/pulsegw /usr/local/bin/pulsegw
+COPY --from=docker conf/gateway.yaml /usr/share/pulsegw/gateway.yaml.seed
+COPY --from=docker conf/gateway.yaml /etc/pulsegw/gateway.yaml
+COPY --from=docker docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod 755 /usr/local/bin/docker-entrypoint.sh \
+    && chown -R pulsegw:pulsegw /etc/pulsegw /usr/share/pulsegw
 
 USER pulsegw
 WORKDIR /home/pulsegw
@@ -31,7 +36,9 @@ WORKDIR /home/pulsegw
 EXPOSE 8080 9180
 
 ENV RUST_LOG=info
+ENV PULSEGW_CONFIG=/etc/pulsegw/gateway.yaml
+ENV PULSEGW_CONFIG_SEED=/usr/share/pulsegw/gateway.yaml.seed
 
-# Mount /etc/pulsegw/gateway.yaml at runtime (see docker-compose*.yml).
-ENTRYPOINT ["/usr/local/bin/pulsegw"]
+# Named volume at /etc/pulsegw (see docker-compose*.yml); entrypoint seeds if empty.
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["--config", "/etc/pulsegw/gateway.yaml"]

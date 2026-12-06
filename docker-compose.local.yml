@@ -30,6 +30,8 @@ services:
     build:
       context: ../PulseGW
       dockerfile: ../PulseGW-Docker/Dockerfile.local
+      additional_contexts:
+        docker: .
     image: pulsegw:dev
     depends_on:
       - httpbin
@@ -39,8 +41,8 @@ services:
       # Admin API only on loopback of the host (UI still reaches it via Docker network).
       - "127.0.0.1:9180:9180"
     volumes:
-      # rw so Admin CRUD can persist YAML write-back
-      - ./conf/gateway.yaml:/etc/pulsegw/gateway.yaml
+      # Named volume (not host bind) so Admin YAML write-back cannot escape to the host.
+      - pulsegw-config:/etc/pulsegw
     environment:
       RUST_LOG: ${RUST_LOG:-info}
       PULSEGW_ADMIN_TOKEN: ${PULSEGW_ADMIN_TOKEN:?Set PULSEGW_ADMIN_TOKEN (see .env.example)}
@@ -63,3 +65,6 @@ services:
     ports:
       - "8081:8080"
     restart: unless-stopped
+
+volumes:
+  pulsegw-config:
