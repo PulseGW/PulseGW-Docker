@@ -38,6 +38,32 @@ docker compose -f docker-compose.local.yml up --build
 make up-local
 ```
 
+## Enterprise demo pack
+
+Postgres config persist + split control/data plane + Redis rate-limit + demo tenant quotas.
+
+```bash
+cp .env.example .env
+echo "PULSEGW_ADMIN_TOKEN=$(openssl rand -hex 32)" >> .env
+echo "REDIS_PASSWORD=$(openssl rand -hex 16)" >> .env
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" >> .env
+echo "PULSEGW_DEMO_API_KEY=$(openssl rand -hex 16)" >> .env
+set -a && source .env && set +a
+make up-enterprise
+make smoke-enterprise
+```
+
+| Port | Service |
+|------|---------|
+| `8080` | Data-plane proxy |
+| `9180` | Control-plane Admin API |
+| `9181` | Data-plane observability Admin |
+| `8081` | Admin UI |
+
+Seed config: [`conf/gateway.enterprise.yaml.tpl`](conf/gateway.enterprise.yaml.tpl) → `make enterprise-seed` writes `conf/gateway.enterprise.yaml` (gitignored). Schema for `pulsegw_config_versions` is created automatically on CP start.
+
+Optional multi-CP HA: uncomment `admin.ha` in the seed and mount a shared volume at `lease_path`.
+
 ## Images
 
 | Dockerfile | Purpose |
@@ -68,14 +94,17 @@ Default gateway config: [`conf/gateway.yaml`](conf/gateway.yaml).
 - Admin listens on `0.0.0.0:9180` (required inside containers).
 - Demo upstream is Compose service `httpbin`.
 - Override by mounting another YAML onto `/etc/pulsegw/gateway.yaml`.
+- Enterprise seed: [`conf/gateway.enterprise.yaml.tpl`](conf/gateway.enterprise.yaml.tpl).
 
 ## Make targets
 
 ```bash
-make up          # git-based compose
-make up-local    # sibling source trees
-make smoke       # health + /get
-make down / make down-local
+make up                 # git-based compose
+make up-local           # sibling source trees
+make up-enterprise      # Postgres + split CP/DP demo
+make smoke              # health + /get
+make smoke-enterprise   # persist backend + tenants + DP surface
+make down / make down-local / make down-enterprise
 ```
 
 ## License
