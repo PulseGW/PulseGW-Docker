@@ -1,6 +1,6 @@
 # PulseGW Docker
 
-Docker images and Compose stacks for [PulseGW](https://github.com/keremzytn/PulseGW) and [PulseGW-Admin](https://github.com/keremzytn/PulseGW-Admin).
+Docker images and Compose stacks for [PulseGW](https://github.com/PulseGW/PulseGW) and [PulseGW-Admin](https://github.com/PulseGW/PulseGW-Admin).
 
 ## Quick start
 
@@ -55,7 +55,7 @@ Published images (on `v*` tags, sources checked out at the **same tag**):
 Manual republish:
 
 ```bash
-gh workflow run publish.yml -R keremzytn/PulseGW-Docker \
+gh workflow run publish.yml -R PulseGW/PulseGW-Docker \
   -f tag=0.1.0 -f source_ref=v0.1.0
 ```
 

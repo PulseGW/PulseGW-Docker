@@ -28,9 +28,9 @@ jobs:
       matrix:
         include:
           - name: pulsegw
-            source_repo: keremzytn/PulseGW
+            source_repo: PulseGW/PulseGW
           - name: pulsegw-admin
-            source_repo: keremzytn/PulseGW-Admin
+            source_repo: PulseGW/PulseGW-Admin
     steps:
       - name: Checkout packaging repo
         uses: actions/checkout@v4

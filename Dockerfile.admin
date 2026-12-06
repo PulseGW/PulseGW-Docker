@@ -4,7 +4,7 @@
 # Override with a local context via docker-compose.local.yml.
 
 ARG NODE_VERSION=22
-ARG ADMIN_GIT_URL=https://github.com/keremzytn/PulseGW-Admin.git
+ARG ADMIN_GIT_URL=https://github.com/PulseGW/PulseGW-Admin.git
 # Pin to a release tag/SHA in production — do not use a mutable branch.
 ARG ADMIN_GIT_REF=v0.1.0
 ARG VITE_ADMIN_BASE_URL=http://127.0.0.1:9180

@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# Builds PulseGW from a Git checkout of keremzytn/PulseGW.
+# Builds PulseGW from a Git checkout of PulseGW/PulseGW.
 # For a local sibling tree, prefer Dockerfile.local with:
 #   docker build -f Dockerfile.local -t pulsegw:local ../PulseGW
 
@@ -9,7 +9,7 @@ ARG DEBIAN_VERSION=bookworm
 
 FROM rust:${RUST_VERSION}-${DEBIAN_VERSION} AS builder
 
-ARG PULSEGW_GIT_URL=https://github.com/keremzytn/PulseGW.git
+ARG PULSEGW_GIT_URL=https://github.com/PulseGW/PulseGW.git
 # Pin to a release tag/SHA in production — do not use a mutable branch.
 ARG PULSEGW_GIT_REF=v0.1.0
 
