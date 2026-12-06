@@ -6,8 +6,12 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Extra image tag
+        description: Extra image tag (e.g. 0.1.0)
         required: false
+      source_ref:
+        description: Git ref for PulseGW / PulseGW-Admin (tag or branch)
+        required: false
+        default: main
 
 permissions:
   contents: read
@@ -33,12 +37,29 @@ jobs:
         with:
           path: docker
 
+      - name: Resolve source ref
+        id: src
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_REF: ${{ inputs.source_ref }}
+        run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            echo "ref=$REF_NAME" >> "$GITHUB_OUTPUT"
+          elif [ -n "$INPUT_REF" ]; then
+            echo "ref=$INPUT_REF" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=main" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Building sources at ref=$(grep '^ref=' "$GITHUB_OUTPUT" | cut -d= -f2-)"
+
       # PulseGW-Admin is private: set repository secret GH_PAT (classic PAT with repo scope).
       # Public PulseGW works with the default GITHUB_TOKEN.
       - name: Checkout source
         uses: actions/checkout@v4
         with:
           repository: ${{ matrix.source_repo }}
+          ref: ${{ steps.src.outputs.ref }}
           token: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
           path: src
 
@@ -57,6 +78,7 @@ jobs:
           images: ${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.name }}
           tags: |
             type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ github.ref_type == 'tag' }}
             type=sha,prefix=
             type=raw,value=${{ inputs.tag }},enable=${{ inputs.tag != '' }}
 
